@@ -1,0 +1,30 @@
+{
+  "name": "webops-dashboard-backend",
+  "version": "1.0.0",
+  "description": "REST API for WebOps Dashboard",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test": "echo \"Tests will be configured in the testing phase\""
+  },
+  "keywords": [
+    "webops",
+    "dashboard",
+    "mean-stack"
+  ],
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "mongoose": "^9.13.2",
+    "morgan": "^1.12.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+    "author": "Abhiraj",
+  "license": "ISC"
+}
