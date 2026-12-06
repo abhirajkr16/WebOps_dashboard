@@ -1,0 +1,82 @@
+<section class="analytics-page">
+    <header class="page-header">
+        <div>
+            <p class="context-label">Content overview</p>
+            <h1>Analytics</h1>
+            <p class="subtitle">Understand your content performance and publishing health.</p>
+        </div>
+    </header>
+
+    @if (loading()) {
+    <div class="state-card" role="status">
+        <div class="loader" aria-hidden="true"></div>
+        <p>Loading analytics overview...</p>
+    </div>
+    } @else if (error()) {
+    <div class="state-card error-state" role="alert">
+        <h2>Unable to load analytics</h2>
+        <p>{{ error() }}</p>
+        <button type="button" class="primary-button" (click)="loadOverview()">
+            <svg lucideRefreshCw [size]="14" [strokeWidth]="2" aria-hidden="true"></svg>
+            <span>Try again</span>
+        </button>
+    </div>
+    } @else if (overview(); as data) {
+        @if (data.totalPages === 0) {
+        <div class="state-card empty-state">
+            <h2>No pages available yet</h2>
+            <p>Create pages to see publishing health and content overview metrics.</p>
+            <a class="secondary-button" routerLink="/pages">
+                <span>Go to Pages</span>
+                <svg lucideArrowRight [size]="14" [strokeWidth]="2" aria-hidden="true"></svg>
+            </a>
+        </div>
+        } @else {
+        <section class="metrics-grid" aria-label="Analytics overview metrics">
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Total Pages</span>
+                    <span class="metric-icon icon-total" aria-hidden="true">
+                        <svg lucideLayers [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.totalPages }}</strong>
+                <span class="metric-caption">All managed pages</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Published Rate</span>
+                    <span class="metric-icon icon-published" aria-hidden="true">
+                        <svg lucideCircleCheck [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.publishedRate | number: '1.1-1' }}%</strong>
+                <span class="metric-caption">{{ data.published }} of {{ data.totalPages }} published</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Pending Review</span>
+                    <span class="metric-icon icon-review" aria-hidden="true">
+                        <svg lucideClock [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.pendingReview }}</strong>
+                <span class="metric-caption">Awaiting approval</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">High Priority</span>
+                    <span class="metric-icon icon-priority" aria-hidden="true">
+                        <svg lucideTriangleAlert [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.highPriority }}</strong>
+                <span class="metric-caption">Flagged as high priority</span>
+            </article>
+        </section>
+        }
+    }
+</section>
