@@ -1,5 +1,14 @@
+const ApiError = require("../utils/ApiError");
+const { aggregateDailyPageCreations } = require("../utils/page-activity.helper");
 const Page = require("../models/Page");
 const { PAGE_CATEGORIES, PAGE_PRIORITIES } = Page;
+
+const TREND_RANGE_DAYS = {
+  "7d": 7,
+  "15d": 15,
+  "30d": 30,
+  "1y": 365,
+};
 
 const getAnalyticsOverview = async () => {
   // Calculate all overview counts in a single MongoDB aggregation pass.
@@ -67,7 +76,16 @@ const getAnalyticsDistribution = async () => {
   };
 };
 
+const getAnalyticsTrends = async ({ range = "7d", tz } = {}) => {
+  if (!Object.hasOwn(TREND_RANGE_DAYS, range)) {
+    throw new ApiError(400, "Invalid range. Use 7d, 15d, 30d, or 1y.");
+  }
+
+  return aggregateDailyPageCreations({ days: TREND_RANGE_DAYS[range], tz });
+};
+
 module.exports = {
   getAnalyticsOverview,
   getAnalyticsDistribution,
+  getAnalyticsTrends,
 };
