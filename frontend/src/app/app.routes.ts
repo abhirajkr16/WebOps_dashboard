@@ -1,6 +1,5 @@
-import { Routes } from '@angular/router';
 
-import { Dashboard } from './features/dashboard/components/dashboard/dashboard';
+import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
@@ -10,7 +9,17 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    component: Dashboard,
+    loadChildren: () =>
+      import('./features/dashboard/dashboard.routes').then(
+        (module) => module.DASHBOARD_ROUTES,
+      ),
+  },
+  {
+    path: 'pages',
+    loadComponent: () =>
+      import('./features/pages/components/pages-list/pages-list').then(
+        (module) => module.PagesList,
+      ),
   },
   {
     path: '**',

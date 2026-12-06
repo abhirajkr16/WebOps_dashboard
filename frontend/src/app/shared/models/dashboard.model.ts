@@ -14,6 +14,8 @@ export interface StatusDistribution {
   count: number;
 }
 
+export type ActivityRange = '7d' | '15d' | '30d' | '1y';
+
 export interface DashboardActivity {
   date: string;
   count: number;

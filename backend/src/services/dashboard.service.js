@@ -1,5 +1,34 @@
+const ApiError = require("../utils/ApiError");
 const Page = require("../models/Page");
 const { PAGE_STATUSES } = Page;
+
+const ACTIVITY_RANGE_DAYS = {
+  "7d": 7,
+  "15d": 15,
+  "30d": 30,
+};
+
+const resolveTimeZone = (tz) => {
+  if (typeof tz !== "string" || !tz.trim()) {
+    return "UTC";
+  }
+
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: tz.trim() });
+    return tz.trim();
+  } catch {
+    return "UTC";
+  }
+};
+
+const formatDateKeyInTz = (date, timeZone) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+
 const getDashboardSummary = async () => {
   // MongoDB calculates the total and status distribution in one aggregation.
   const [result] = await Page.aggregate([
@@ -46,23 +75,80 @@ const getDashboardSummary = async () => {
   };
 };
 
-const getDashboardActivity = async () => {
+const getDashboardActivity = async ({ range = "7d", tz } = {}) => {
+  if (range !== "1y" && !ACTIVITY_RANGE_DAYS[range]) {
+    throw new ApiError(400, "Invalid activity range. Use 7d, 15d, 30d, or 1y.");
+  }
+
+  const timeZone = resolveTimeZone(tz);
   const now = new Date();
+  const todayKey = formatDateKeyInTz(now, timeZone);
+  const [todayYear, todayMonth, todayDay] = todayKey.split("-").map(Number);
 
-  // Use UTC calendar days consistently for storage and aggregation.
-  const today = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
+  if (range === "1y") {
+    const startUtc = new Date(Date.UTC(todayYear, todayMonth - 12, 1, 0, 0, 0));
+    // Pad by 1 day on both sides for timezone offsets; $dateToString groups accurately in timeZone.
+    const matchStart = new Date(startUtc.getTime() - 24 * 60 * 60 * 1000);
 
-  const startDate = new Date(today);
-  startDate.setUTCDate(startDate.getUTCDate() - 6);
+    const activity = await Page.aggregate([
+      {
+        $match: {
+          createdAt: {
+            $gte: matchStart,
+            $lte: now,
+          },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: "%Y-%m",
+              date: "$createdAt",
+              timezone: timeZone,
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $sort: {
+          _id: 1,
+        },
+      },
+    ]);
+
+    const countsByMonth = Object.fromEntries(
+      activity.map((item) => [item._id, item.count]),
+    );
+
+    return Array.from({ length: 12 }, (_, index) => {
+      const monthDate = new Date(
+        Date.UTC(todayYear, todayMonth - 12 + index, 1),
+      );
+      const monthKey = monthDate.toISOString().slice(0, 7);
+
+      return {
+        date: monthKey,
+        count: countsByMonth[monthKey] ?? 0,
+      };
+    });
+  }
+
+  const days = ACTIVITY_RANGE_DAYS[range];
+  const anchorTodayUtc = new Date(Date.UTC(todayYear, todayMonth - 1, todayDay));
+  const startDateUtc = new Date(anchorTodayUtc);
+  startDateUtc.setUTCDate(startDateUtc.getUTCDate() - (days - 1));
+
+  // Pad by 1 day to accommodate any UTC offset when matching before grouping in timeZone.
+  const matchStart = new Date(startDateUtc.getTime() - 24 * 60 * 60 * 1000);
 
   const activity = await Page.aggregate([
     {
       $match: {
         createdAt: {
-          $gte: startDate,
-          $lt: new Date(today.getTime() + 24 * 60 * 60 * 1000),
+          $gte: matchStart,
+          $lte: now,
         },
       },
     },
@@ -72,7 +158,7 @@ const getDashboardActivity = async () => {
           $dateToString: {
             format: "%Y-%m-%d",
             date: "$createdAt",
-            timezone: "UTC",
+            timezone: timeZone,
           },
         },
         count: { $sum: 1 },
@@ -89,9 +175,9 @@ const getDashboardActivity = async () => {
     activity.map((item) => [item._id, item.count]),
   );
 
-  // Fill missing dates so the chart always receives seven data points.
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(startDate);
+  // Fill missing calendar days so the chart receives the full requested window.
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(startDateUtc);
     date.setUTCDate(date.getUTCDate() + index);
 
     const dateKey = date.toISOString().slice(0, 10);
