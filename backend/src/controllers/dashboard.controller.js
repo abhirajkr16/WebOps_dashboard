@@ -11,7 +11,8 @@ const getDashboardSummary = async (req, res) => {
 };
 
 const getDashboardActivity = async (req, res) => {
-  const activity = await dashboardService.getDashboardActivity();
+  const { range, tz } = req.query;
+  const activity = await dashboardService.getDashboardActivity({ range, tz });
 
   res.status(200).json({
     success: true,

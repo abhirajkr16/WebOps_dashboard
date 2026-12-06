@@ -1,0 +1,258 @@
+@if (loading()) {
+<div class="dashboard-state">
+    <div class="loader"></div>
+    <p>Loading dashboard...</p>
+</div>
+} @else if (error()) {
+<div class="dashboard-state error-state">
+    <h2>Unable to load dashboard</h2>
+    <p>{{ error() }}</p>
+    <button class="primary-button" type="button" (click)="loadDashboard()">
+        <svg lucideRefreshCw [size]="14" [strokeWidth]="2"></svg>
+        <span>Try again</span>
+    </button>
+</div>
+} @else if (summary(); as data) {
+<section class="dashboard">
+    <header class="dashboard-header">
+        <div class="header-copy">
+            <h1>Dashboard</h1>
+            <p class="subtitle">Monitor page metrics, publishing status, and recent updates.</p>
+        </div>
+
+        <div class="header-actions">
+            <a class="secondary-button" routerLink="/pages">
+                <span>View All Pages</span>
+                <svg lucideArrowRight [size]="14" [strokeWidth]="2"></svg>
+            </a>
+
+            <button class="primary-button" type="button" (click)="openCreatePage()">
+                <svg lucidePlus [size]="15" [strokeWidth]="2.2"></svg>
+                <span>Create Page</span>
+            </button>
+        </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Page summary metrics">
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Total Pages</span>
+                <span class="stat-icon icon-total" aria-hidden="true">
+                    <svg lucideLayers [size]="16" [strokeWidth]="2"></svg>
+                </span>
+            </div>
+            <strong class="stat-value">{{ data.totalPages }}</strong>
+            <span class="stat-caption">All managed pages</span>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Published</span>
+                <span class="stat-icon icon-published" aria-hidden="true">
+                    <svg lucideCircleCheck [size]="16" [strokeWidth]="2"></svg>
+                </span>
+            </div>
+            <strong class="stat-value">{{ data.published }}</strong>
+            <span class="stat-caption">Live on website</span>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Draft</span>
+                <span class="stat-icon icon-draft" aria-hidden="true">
+                    <svg lucideFilePen [size]="16" [strokeWidth]="2"></svg>
+                </span>
+            </div>
+            <strong class="stat-value">{{ data.draft }}</strong>
+            <span class="stat-caption">Work in progress</span>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">In Review</span>
+                <span class="stat-icon icon-review" aria-hidden="true">
+                    <svg lucideClock [size]="16" [strokeWidth]="2"></svg>
+                </span>
+            </div>
+            <strong class="stat-value">{{ data.inReview }}</strong>
+            <span class="stat-caption">Awaiting approval</span>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-top">
+                <span class="stat-label">Archived</span>
+                <span class="stat-icon icon-archived" aria-hidden="true">
+                    <svg lucideArchive [size]="16" [strokeWidth]="2"></svg>
+                </span>
+            </div>
+            <strong class="stat-value">{{ data.archived }}</strong>
+            <span class="stat-caption">Retired records</span>
+        </article>
+    </section>
+
+    <section class="charts-grid" aria-label="Analytics charts">
+        <article class="content-card status-card">
+            <div class="card-header">
+                <div>
+                    <h2>Page Status Distribution</h2>
+                    <p>Current breakdown across workflow states</p>
+                </div>
+            </div>
+
+            <div class="status-body">
+                <div class="status-chart-container">
+                    @if (data.totalPages > 0) {
+                    <canvas baseChart [type]="'doughnut'" [data]="doughnutChartData" [options]="doughnutChartOptions"
+                        aria-label="Doughnut chart showing page status distribution"></canvas>
+                    } @else {
+                    <div class="empty-doughnut-ring" aria-hidden="true"></div>
+                    }
+
+                    <div class="chart-center">
+                        <strong>{{ data.totalPages }}</strong>
+                        <span>Total Pages</span>
+                    </div>
+                </div>
+
+                <div class="status-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot published"></span>
+                        <span class="legend-name">Published</span>
+                        <strong>{{ data.published }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot draft"></span>
+                        <span class="legend-name">Draft</span>
+                        <strong>{{ data.draft }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot review"></span>
+                        <span class="legend-name">In Review</span>
+                        <strong>{{ data.inReview }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot archived"></span>
+                        <span class="legend-name">Archived</span>
+                        <strong>{{ data.archived }}</strong>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <article class="content-card activity-card">
+            <div class="card-header activity-header">
+                <div>
+                    <h2>Page Activity</h2>
+                    <p>Track page operations over time.</p>
+                </div>
+
+                <div class="activity-controls">
+                    <span class="activity-legend-pill">
+                        <span class="legend-dot published" aria-hidden="true"></span>
+                        <span>Created</span>
+                    </span>
+
+                    <select class="range-select" [value]="selectedRange()"
+                        (change)="onRangeChange($any($event.target).value)" aria-label="Select activity time range">
+                        @for (option of rangeOptions; track option.value) {
+                        <option [value]="option.value">{{ option.label }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                @if (activityLoading()) {
+                <div class="chart-state">
+                    <div class="loader small-loader"></div>
+                    <span>Loading activity...</span>
+                </div>
+                } @else if (activityError()) {
+                <div class="chart-state chart-error">
+                    <span>{{ activityError() }}</span>
+                    <button type="button" class="inline-retry" (click)="retryActivity()">
+                        Retry
+                    </button>
+                </div>
+                } @else if (!hasActivityData()) {
+                <div class="chart-state chart-empty">
+                    <span>No page creation activity recorded for this range.</span>
+                </div>
+                } @else {
+                <canvas baseChart [type]="'bar'" [data]="barChartData" [options]="barChartOptions"
+                    aria-label="Bar chart showing page creation activity over time"></canvas>
+                }
+            </div>
+        </article>
+    </section>
+
+    <section class="content-card recent-card" aria-label="Recent pages">
+        <div class="card-header recent-header">
+            <div>
+                <h2>Recent Pages</h2>
+                <p>Latest updates ordered by most recently modified</p>
+            </div>
+
+            <a class="view-all-link" routerLink="/pages">
+                <span>View All</span>
+                <svg lucideArrowRight [size]="13" [strokeWidth]="2"></svg>
+            </a>
+        </div>
+
+        @if (recentLoading()) {
+        <div class="recent-state">
+            <div class="loader small-loader"></div>
+            <span>Loading recent pages...</span>
+        </div>
+        } @else if (recentError()) {
+        <div class="recent-state recent-error">
+            <span>{{ recentError() }}</span>
+            <button type="button" class="inline-retry" (click)="loadRecentPages()">
+                Retry
+            </button>
+        </div>
+        } @else if (recentPages().length === 0) {
+        <div class="recent-state recent-empty">
+            <span>No pages have been created yet.</span>
+            <button type="button" class="inline-retry" (click)="openCreatePage()">
+                + Create your first page
+            </button>
+        </div>
+        } @else {
+        <div class="recent-table-wrap">
+            <table class="recent-table">
+                <thead>
+                    <tr>
+                        <th>Page Title</th>
+                        <th>Slug</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th class="align-right">Last Updated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (page of recentPages(); track page._id) {
+                    <tr>
+                        <td class="cell-title">{{ page.title }}</td>
+                        <td class="cell-slug">/{{ page.slug }}</td>
+                        <td>
+                            <span class="category-text">{{ page.category | titlecase }}</span>
+                        </td>
+                        <td>
+                            <span class="status-label" [class]="'status-label status-' + page.status">
+                                <span class="status-dot" aria-hidden="true"></span>
+                                <span>{{ formatStatus(page.status) }}</span>
+                            </span>
+                        </td>
+                        <td class="cell-date align-right">
+                            {{ page.updatedAt | date:'MMM d, y' }}
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+</section>
+}
