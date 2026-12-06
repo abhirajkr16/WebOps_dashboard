@@ -32,3 +32,15 @@ Desktop.ini
 # Temporary files
 *.tmp
 *.temp
+# Generated documentation
+docs/
+
+# Postman files
+*.postman_collection.json
+*.postman_environment.json
+
+# Generated PDF
+*.pdf
+
+# PDF generator
+generate_source_pdf.py
