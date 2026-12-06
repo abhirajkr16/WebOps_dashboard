@@ -1,0 +1,113 @@
+@if (loading()) {
+<div class="dashboard-state">
+    <div class="loader"></div>
+    <p>Loading dashboard...</p>
+</div>
+} @else if (error()) {
+<div class="dashboard-state error-state">
+    <h2>Unable to load dashboard</h2>
+    <p>{{ error() }}</p>
+    <button class="primary-button" type="button" (click)="loadDashboard()">
+        Try again
+    </button>
+</div>
+} @else if (summary(); as data) {
+<section class="dashboard">
+    <header class="dashboard-header">
+        <div>
+            <p class="eyebrow">OVERVIEW</p>
+            <h1>Dashboard</h1>
+            <p class="subtitle">Monitor your website pages and activity.</p>
+        </div>
+
+        <button class="primary-button" type="button" (click)="loadDashboard()" [disabled]="loading()">
+            Refresh
+        </button>
+    </header>
+
+    <section class="stats-grid" aria-label="Page statistics">
+        <article class="stat-card">
+            <p>Total Pages</p>
+            <h2>{{ data.totalPages }}</h2>
+            <span class="stat-description">All website pages</span>
+        </article>
+
+        <article class="stat-card">
+            <p>Published</p>
+            <h2>{{ data.published }}</h2>
+            <span class="stat-description">Live pages</span>
+        </article>
+
+        <article class="stat-card">
+            <p>Draft</p>
+            <h2>{{ data.draft }}</h2>
+            <span class="stat-description">Work in progress</span>
+        </article>
+
+        <article class="stat-card">
+            <p>In Review</p>
+            <h2>{{ data.inReview }}</h2>
+            <span class="stat-description">Awaiting review</span>
+        </article>
+    </section>
+
+    <section class="charts-grid">
+        <article class="content-card activity-card">
+            <div class="card-header">
+                <div>
+                    <h2>Page Creation Activity</h2>
+                    <p>Pages created over the last 7 days</p>
+                </div>
+                <span class="period-label">Last 7 days</span>
+            </div>
+
+            <div class="chart-container">
+                <canvas baseChart [type]="'line'" [data]="lineChartData" [options]="lineChartOptions"
+                    aria-label="Line chart showing page creation activity over seven days"></canvas>
+            </div>
+        </article>
+
+        <article class="content-card status-card">
+            <div class="card-header">
+                <div>
+                    <h2>Page Status</h2>
+                    <p>Distribution of all pages</p>
+                </div>
+            </div>
+
+            <div class="status-chart-container">
+                <canvas baseChart [type]="'doughnut'" [data]="doughnutChartData" [options]="doughnutChartOptions"
+                    aria-label="Doughnut chart showing page status distribution"></canvas>
+
+                <div class="chart-center">
+                    <strong>{{ data.totalPages }}</strong>
+                    <span>Total pages</span>
+                </div>
+            </div>
+
+            <div class="status-legend">
+                <div>
+                    <span class="legend-dot published"></span>
+                    <span>Published</span>
+                    <strong>{{ data.published }}</strong>
+                </div>
+                <div>
+                    <span class="legend-dot draft"></span>
+                    <span>Draft</span>
+                    <strong>{{ data.draft }}</strong>
+                </div>
+                <div>
+                    <span class="legend-dot review"></span>
+                    <span>In Review</span>
+                    <strong>{{ data.inReview }}</strong>
+                </div>
+                <div>
+                    <span class="legend-dot archived"></span>
+                    <span>Archived</span>
+                    <strong>{{ data.archived }}</strong>
+                </div>
+            </div>
+        </article>
+    </section>
+</section>
+}
