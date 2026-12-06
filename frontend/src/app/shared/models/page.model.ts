@@ -37,3 +37,13 @@ export interface CreatePageDto {
 }
 
 export type UpdatePageDto = Partial<CreatePageDto>;
+export interface PagesQuery {
+  page: number;
+  limit: number;
+  q?: string;
+  status?: PageStatus;
+  category?: PageCategory;
+  priority?: PagePriority;
+  sortBy: 'title' | 'createdAt' | 'updatedAt';
+  sortOrder: 'asc' | 'desc';
+}

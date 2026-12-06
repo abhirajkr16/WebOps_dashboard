@@ -1,4 +1,6 @@
+
 import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/services/api.service';
@@ -11,6 +13,7 @@ import {
   Page,
   CreatePageDto,
   UpdatePageDto,
+  PagesQuery,
 } from '../../../shared/models/page.model';
 
 @Injectable({
@@ -21,8 +24,33 @@ export class PagesService {
 
   constructor(private api: ApiService) {}
 
-  getAllPages(): Observable<PaginatedApiResponse<Page[]>> {
-    return this.api.get<PaginatedApiResponse<Page[]>>(this.endpoint);
+  getAllPages(query: PagesQuery): Observable<PaginatedApiResponse<Page[]>> {
+    let params = new HttpParams()
+      .set('page', query.page)
+      .set('limit', query.limit)
+      .set('sortBy', query.sortBy)
+      .set('sortOrder', query.sortOrder);
+
+    if (query.q) {
+      params = params.set('q', query.q);
+    }
+
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+
+    if (query.category) {
+      params = params.set('category', query.category);
+    }
+
+    if (query.priority) {
+      params = params.set('priority', query.priority);
+    }
+
+    return this.api.get<PaginatedApiResponse<Page[]>>(
+      this.endpoint,
+      params,
+    );
   }
 
   getPageById(id: string): Observable<ApiResponse<Page>> {

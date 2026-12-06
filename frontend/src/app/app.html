@@ -1,26 +1,31 @@
 <div class="app-layout">
     <aside class="sidebar">
         <div class="brand">
-            <div class="brand-logo">W</div>
-            <span>WebOps</span>
+            <div class="brand-logo" aria-hidden="true">
+                <svg lucideLayers [size]="18" [strokeWidth]="2.2"></svg>
+            </div>
+            <div class="brand-text">
+                <span>SiteOps</span>
+                <small>WebOps Dashboard</small>
+            </div>
         </div>
 
         <div class="sidebar-section">
-            <p class="sidebar-label">WORKSPACE</p>
+            <p class="sidebar-label">MAIN MENU</p>
 
-            <nav class="sidebar-nav">
+            <nav class="sidebar-nav" aria-label="Primary navigation">
                 <a routerLink="/dashboard" routerLinkActive="active">
-                    <span class="nav-icon">▦</span>
+                    <svg class="nav-icon" lucideLayoutDashboard [size]="17" [strokeWidth]="1.9"></svg>
                     <span>Dashboard</span>
                 </a>
 
                 <a routerLink="/pages" routerLinkActive="active">
-                    <span class="nav-icon">▤</span>
+                    <svg class="nav-icon" lucideFileText [size]="17" [strokeWidth]="1.9"></svg>
                     <span>Pages</span>
                 </a>
 
                 <a routerLink="/analytics" routerLinkActive="active">
-                    <span class="nav-icon">▥</span>
+                    <svg class="nav-icon" lucideChartColumn [size]="17" [strokeWidth]="1.9"></svg>
                     <span>Analytics</span>
                 </a>
             </nav>
@@ -35,7 +40,9 @@
         </div>
     </aside>
 
-    <main class="main-content">
-        <router-outlet />
-    </main>
+    <div class="workspace-shell">
+        <main class="main-content">
+            <router-outlet />
+        </main>
+    </div>
 </div>
