@@ -1,0 +1,207 @@
+<section class="analytics-page">
+    <header class="page-header">
+        <div>
+            <p class="context-label">Content overview</p>
+            <h1>Analytics</h1>
+            <p class="subtitle">Understand your content performance and publishing health.</p>
+        </div>
+    </header>
+
+    @if (loading()) {
+    <div class="state-card" role="status">
+        <div class="loader" aria-hidden="true"></div>
+        <p>Loading analytics overview...</p>
+    </div>
+    } @else if (error()) {
+    <div class="state-card error-state" role="alert">
+        <h2>Unable to load analytics</h2>
+        <p>{{ error() }}</p>
+        <button type="button" class="primary-button" (click)="loadOverview()">
+            <svg lucideRefreshCw [size]="14" [strokeWidth]="2" aria-hidden="true"></svg>
+            <span>Try again</span>
+        </button>
+    </div>
+    } @else if (overview(); as data) {
+        @if (data.totalPages === 0) {
+        <div class="state-card empty-state">
+            <h2>No pages available yet</h2>
+            <p>Create pages to see publishing health and content distribution metrics.</p>
+            <a class="secondary-button" routerLink="/pages">
+                <span>Go to Pages</span>
+                <svg lucideArrowRight [size]="14" [strokeWidth]="2" aria-hidden="true"></svg>
+            </a>
+        </div>
+        } @else {
+        <section class="metrics-grid" aria-label="Analytics overview metrics">
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Total Pages</span>
+                    <span class="metric-icon icon-total" aria-hidden="true">
+                        <svg lucideLayers [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.totalPages }}</strong>
+                <span class="metric-caption">All managed pages</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Published Rate</span>
+                    <span class="metric-icon icon-published" aria-hidden="true">
+                        <svg lucideCircleCheck [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.publishedRate | number: '1.1-1' }}%</strong>
+                <span class="metric-caption">{{ data.published }} of {{ data.totalPages }} published</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Pending Review</span>
+                    <span class="metric-icon icon-review" aria-hidden="true">
+                        <svg lucideClock [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.pendingReview }}</strong>
+                <span class="metric-caption">Awaiting approval</span>
+            </article>
+
+            <article class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">High Priority</span>
+                    <span class="metric-icon icon-priority" aria-hidden="true">
+                        <svg lucideTriangleAlert [size]="16" [strokeWidth]="2"></svg>
+                    </span>
+                </div>
+                <strong class="metric-value">{{ data.highPriority }}</strong>
+                <span class="metric-caption">Flagged as high priority</span>
+            </article>
+        </section>
+        }
+    }
+
+    @if (!overview() || overview()!.totalPages > 0) {
+    <section class="charts-grid" aria-label="Category and priority distribution">
+        <article class="chart-card">
+            <div class="card-header">
+                <h2>Category Distribution</h2>
+                <p>Page breakdown across content categories</p>
+            </div>
+
+            <div class="chart-body">
+                @if (distributionLoading()) {
+                <div class="chart-state" role="status">
+                    <div class="loader small-loader" aria-hidden="true"></div>
+                    <span>Loading categories...</span>
+                </div>
+                } @else if (distributionError()) {
+                <div class="chart-state" role="alert">
+                    <span>{{ distributionError() }}</span>
+                    <button type="button" class="inline-retry" (click)="loadDistribution()">Retry</button>
+                </div>
+                } @else if (!hasCategoryData()) {
+                <div class="chart-state">
+                    <span>No category data available yet.</span>
+                </div>
+                } @else {
+                <canvas baseChart [type]="'bar'" [data]="categoryChartData" [options]="categoryChartOptions"
+                    aria-label="Bar chart showing page counts by category"></canvas>
+                }
+            </div>
+        </article>
+
+        <article class="chart-card">
+            <div class="card-header">
+                <h2>Priority Distribution</h2>
+                <p>Current pages grouped by priority level</p>
+            </div>
+
+            @if (distributionLoading()) {
+            <div class="chart-state" role="status">
+                <div class="loader small-loader" aria-hidden="true"></div>
+                <span>Loading priorities...</span>
+            </div>
+            } @else if (distributionError()) {
+            <div class="chart-state" role="alert">
+                <span>{{ distributionError() }}</span>
+                <button type="button" class="inline-retry" (click)="loadDistribution()">Retry</button>
+            </div>
+            } @else if (totalPriorityPages() === 0) {
+            <div class="chart-state">
+                <span>No priority data available yet.</span>
+            </div>
+            } @else {
+            <div class="priority-body">
+                <div class="doughnut-wrap">
+                    <canvas baseChart [type]="'doughnut'" [data]="priorityChartData" [options]="priorityChartOptions"
+                        aria-label="Doughnut chart showing page priority distribution"></canvas>
+
+                    <div class="chart-center">
+                        <strong>{{ totalPriorityPages() }}</strong>
+                        <span>Total Pages</span>
+                    </div>
+                </div>
+
+                <div class="priority-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot low"></span>
+                        <span>Low</span>
+                        <strong>{{ priorityCounts().low }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot medium"></span>
+                        <span>Medium</span>
+                        <strong>{{ priorityCounts().medium }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot high"></span>
+                        <span>High</span>
+                        <strong>{{ priorityCounts().high }}</strong>
+                    </div>
+                </div>
+            </div>
+            }
+        </article>
+    </section>
+
+    <article class="chart-card trends-card" aria-label="Page creation trends">
+        <div class="card-header trends-header">
+            <div>
+                <h2>Page Creation Trends</h2>
+                <p>Track how many pages were created over time.</p>
+            </div>
+
+            <div class="range-group" role="group" aria-label="Select trend time range">
+                @for (option of trendRangeOptions; track option.value) {
+                <button type="button" class="range-btn" [class.active]="selectedTrendRange() === option.value"
+                    [attr.aria-pressed]="selectedTrendRange() === option.value"
+                    (click)="onTrendRangeChange(option.value)">
+                    {{ option.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <div class="chart-body trends-body">
+            @if (trendsLoading()) {
+            <div class="chart-state" role="status">
+                <div class="loader small-loader" aria-hidden="true"></div>
+                <span>Loading page creation trends...</span>
+            </div>
+            } @else if (trendsError()) {
+            <div class="chart-state" role="alert">
+                <span>{{ trendsError() }}</span>
+                <button type="button" class="inline-retry" (click)="loadTrends()">Retry</button>
+            </div>
+            } @else if (!hasTrendActivity()) {
+            <div class="chart-state">
+                <span>No page creation activity available for this period.</span>
+            </div>
+            } @else {
+            <canvas baseChart [type]="'line'" [data]="trendsChartData" [options]="trendsChartOptions"
+                aria-label="Line chart showing page creation trends over time"></canvas>
+            }
+        </div>
+    </article>
+    }
+</section>

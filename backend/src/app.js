@@ -7,6 +7,7 @@ const notFound = require("./middleware/not-found.middleware");
 const errorHandler = require("./middleware/error.middleware");
 const pageRoutes = require("./routes/page.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
+const analyticsRoutes = require("./routes/analytics.routes");
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/pages", pageRoutes);
 
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/analytics", analyticsRoutes);
 
 // Register feature routes above these fallback middleware handlers.
 // Unknown routes receive 404; forwarded errors reach the error handler.
