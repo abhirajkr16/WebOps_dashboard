@@ -1,4 +1,5 @@
 const Page = require("../models/Page");
+const { PAGE_CATEGORIES, PAGE_PRIORITIES } = Page;
 
 const getAnalyticsOverview = async () => {
   // Calculate all overview counts in a single MongoDB aggregation pass.
@@ -36,6 +37,37 @@ const getAnalyticsOverview = async () => {
   };
 };
 
+const getAnalyticsDistribution = async () => {
+  // Compute category and priority counts in a single MongoDB aggregation.
+  const [result] = await Page.aggregate([
+    {
+      $facet: {
+        categories: [{ $group: { _id: "$category", count: { $sum: 1 } } }],
+        priorities: [{ $group: { _id: "$priority", count: { $sum: 1 } } }],
+      },
+    },
+  ]);
+
+  const categoryCounts = Object.fromEntries(
+    (result?.categories ?? []).map((item) => [item._id, item.count]),
+  );
+  const priorityCounts = Object.fromEntries(
+    (result?.priorities ?? []).map((item) => [item._id, item.count]),
+  );
+
+  return {
+    categoryDistribution: PAGE_CATEGORIES.map((category) => ({
+      category,
+      count: categoryCounts[category] ?? 0,
+    })),
+    priorityDistribution: PAGE_PRIORITIES.map((priority) => ({
+      priority,
+      count: priorityCounts[priority] ?? 0,
+    })),
+  };
+};
+
 module.exports = {
   getAnalyticsOverview,
+  getAnalyticsDistribution,
 };

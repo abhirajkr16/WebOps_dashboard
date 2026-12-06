@@ -25,7 +25,7 @@
         @if (data.totalPages === 0) {
         <div class="state-card empty-state">
             <h2>No pages available yet</h2>
-            <p>Create pages to see publishing health and content overview metrics.</p>
+            <p>Create pages to see publishing health and content distribution metrics.</p>
             <a class="secondary-button" routerLink="/pages">
                 <span>Go to Pages</span>
                 <svg lucideArrowRight [size]="14" [strokeWidth]="2" aria-hidden="true"></svg>
@@ -78,5 +78,90 @@
             </article>
         </section>
         }
+    }
+
+    @if (!overview() || overview()!.totalPages > 0) {
+    <section class="charts-grid" aria-label="Category and priority distribution">
+        <article class="chart-card">
+            <div class="card-header">
+                <h2>Category Distribution</h2>
+                <p>Page breakdown across content categories</p>
+            </div>
+
+            <div class="chart-body">
+                @if (distributionLoading()) {
+                <div class="chart-state" role="status">
+                    <div class="loader small-loader" aria-hidden="true"></div>
+                    <span>Loading categories...</span>
+                </div>
+                } @else if (distributionError()) {
+                <div class="chart-state" role="alert">
+                    <span>{{ distributionError() }}</span>
+                    <button type="button" class="inline-retry" (click)="loadDistribution()">Retry</button>
+                </div>
+                } @else if (!hasCategoryData()) {
+                <div class="chart-state">
+                    <span>No category data available yet.</span>
+                </div>
+                } @else {
+                <canvas baseChart [type]="'bar'" [data]="categoryChartData" [options]="categoryChartOptions"
+                    aria-label="Bar chart showing page counts by category"></canvas>
+                }
+            </div>
+        </article>
+
+        <article class="chart-card">
+            <div class="card-header">
+                <h2>Priority Distribution</h2>
+                <p>Current pages grouped by priority level</p>
+            </div>
+
+            @if (distributionLoading()) {
+            <div class="chart-state" role="status">
+                <div class="loader small-loader" aria-hidden="true"></div>
+                <span>Loading priorities...</span>
+            </div>
+            } @else if (distributionError()) {
+            <div class="chart-state" role="alert">
+                <span>{{ distributionError() }}</span>
+                <button type="button" class="inline-retry" (click)="loadDistribution()">Retry</button>
+            </div>
+            } @else if (totalPriorityPages() === 0) {
+            <div class="chart-state">
+                <span>No priority data available yet.</span>
+            </div>
+            } @else {
+            <div class="priority-body">
+                <div class="doughnut-wrap">
+                    <canvas baseChart [type]="'doughnut'" [data]="priorityChartData" [options]="priorityChartOptions"
+                        aria-label="Doughnut chart showing page priority distribution"></canvas>
+
+                    <div class="chart-center">
+                        <strong>{{ totalPriorityPages() }}</strong>
+                        <span>Total Pages</span>
+                    </div>
+                </div>
+
+                <div class="priority-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot low"></span>
+                        <span>Low</span>
+                        <strong>{{ priorityCounts().low }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot medium"></span>
+                        <span>Medium</span>
+                        <strong>{{ priorityCounts().medium }}</strong>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot high"></span>
+                        <span>High</span>
+                        <strong>{{ priorityCounts().high }}</strong>
+                    </div>
+                </div>
+            </div>
+            }
+        </article>
+    </section>
     }
 </section>

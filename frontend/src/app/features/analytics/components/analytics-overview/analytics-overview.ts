@@ -1,5 +1,12 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
@@ -10,14 +17,26 @@ import {
   LucideRefreshCw,
   LucideTriangleAlert,
 } from '@lucide/angular';
+import { ChartConfiguration, ChartOptions } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 
-import { AnalyticsOverview as AnalyticsOverviewModel } from '../../../../shared/models/analytics.model';
+import {
+  AnalyticsDistribution,
+  AnalyticsOverview as AnalyticsOverviewModel,
+} from '../../../../shared/models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
+import {
+  createCategoryBarData,
+  createCategoryBarOptions,
+  createPriorityDoughnutData,
+  createPriorityDoughnutOptions,
+} from './analytics-charts.config';
 
 @Component({
   selector: 'app-analytics-overview',
   imports: [
+    BaseChartDirective,
     DecimalPipe,
     RouterLink,
     LucideLayers,
@@ -35,7 +54,44 @@ export class AnalyticsOverview implements OnInit {
   loading = signal(true);
   error = signal<string | null>(null);
 
+  distribution = signal<AnalyticsDistribution | null>(null);
+  distributionLoading = signal(true);
+  distributionError = signal<string | null>(null);
+
+  hasCategoryData = computed(() =>
+    (this.distribution()?.categoryDistribution ?? []).some((i) => i.count > 0),
+  );
+  totalPriorityPages = computed(() =>
+    (this.distribution()?.priorityDistribution ?? []).reduce(
+      (sum, item) => sum + item.count,
+      0,
+    ),
+  );
+  priorityCounts = computed(() => {
+    const map = new Map(
+      (this.distribution()?.priorityDistribution ?? []).map((i) => [
+        i.priority,
+        i.count,
+      ]),
+    );
+    return {
+      low: map.get('low') ?? 0,
+      medium: map.get('medium') ?? 0,
+      high: map.get('high') ?? 0,
+    };
+  });
+
+  categoryChartData: ChartConfiguration<'bar'>['data'] =
+    createCategoryBarData();
+  categoryChartOptions: ChartOptions<'bar'> = createCategoryBarOptions();
+
+  priorityChartData: ChartConfiguration<'doughnut'>['data'] =
+    createPriorityDoughnutData();
+  priorityChartOptions: ChartOptions<'doughnut'> =
+    createPriorityDoughnutOptions();
+
   private readonly loadTrigger$ = new Subject<void>();
+  private readonly distributionTrigger$ = new Subject<void>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly analyticsService = inject(AnalyticsService);
 
@@ -67,10 +123,48 @@ export class AnalyticsOverview implements OnInit {
         this.loading.set(false);
       });
 
+    this.distributionTrigger$
+      .pipe(
+        tap(() => {
+          this.distributionLoading.set(true);
+          this.distributionError.set(null);
+        }),
+        switchMap(() =>
+          this.analyticsService.getDistribution().pipe(
+            catchError(() => {
+              this.distributionError.set(
+                'Unable to load distribution metrics. Please try again.',
+              );
+              this.distributionLoading.set(false);
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        if (!response) {
+          return;
+        }
+        this.distribution.set(response.data);
+        this.categoryChartData = createCategoryBarData(
+          response.data.categoryDistribution,
+        );
+        this.priorityChartData = createPriorityDoughnutData(
+          response.data.priorityDistribution,
+        );
+        this.distributionLoading.set(false);
+      });
+
     this.loadOverview();
+    this.loadDistribution();
   }
 
   loadOverview(): void {
     this.loadTrigger$.next();
+  }
+
+  loadDistribution(): void {
+    this.distributionTrigger$.next();
   }
 }

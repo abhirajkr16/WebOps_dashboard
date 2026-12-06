@@ -2,7 +2,10 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { ApiService } from '../../../core/services/api.service';
-import { AnalyticsOverview } from '../../../shared/models/analytics.model';
+import {
+  AnalyticsDistribution,
+  AnalyticsOverview,
+} from '../../../shared/models/analytics.model';
 import { ApiResponse } from '../../../shared/models/api-response.model';
 
 @Injectable({
@@ -16,6 +19,12 @@ export class AnalyticsService {
   getOverview(): Observable<ApiResponse<AnalyticsOverview>> {
     return this.api.get<ApiResponse<AnalyticsOverview>>(
       `${this.endpoint}/overview`,
+    );
+  }
+
+  getDistribution(): Observable<ApiResponse<AnalyticsDistribution>> {
+    return this.api.get<ApiResponse<AnalyticsDistribution>>(
+      `${this.endpoint}/distribution`,
     );
   }
 }
