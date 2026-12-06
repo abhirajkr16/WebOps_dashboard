@@ -68,6 +68,41 @@ h1 { margin: 0; color: #0f172a; font-size: 22px; font-weight: 700; line-height: 
 .card-header h2 { margin: 0; color: #0f172a; font-size: 14px; font-weight: 600; }
 .card-header p { margin: 2px 0 0; color: #94a3b8; font-size: 11.5px; }
 
+.trends-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.range-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.range-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: .16s ease-out;
+}
+.range-btn:hover { color: #0f172a; }
+.range-btn.active { background: #4f46e5; color: #fff; font-weight: 600; }
+
+.trends-body { min-height: 240px; height: 240px; }
+
 .chart-body { position: relative; flex: 1; min-height: 220px; height: 220px; }
 .priority-body { flex: 1; display: flex; align-items: center; gap: 24px; padding: 6px 0; }
 .doughnut-wrap { position: relative; width: 184px; height: 184px; flex-shrink: 0; }

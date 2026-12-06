@@ -24,13 +24,18 @@ import { Subject, catchError, of, switchMap, tap } from 'rxjs';
 import {
   AnalyticsDistribution,
   AnalyticsOverview as AnalyticsOverviewModel,
+  AnalyticsTrendItem,
+  AnalyticsTrendRange,
 } from '../../../../shared/models/analytics.model';
 import { AnalyticsService } from '../../services/analytics.service';
 import {
+  TREND_RANGE_OPTIONS,
   createCategoryBarData,
   createCategoryBarOptions,
   createPriorityDoughnutData,
   createPriorityDoughnutOptions,
+  createTrendsLineData,
+  createTrendsLineOptions,
 } from './analytics-charts.config';
 
 @Component({
@@ -57,6 +62,15 @@ export class AnalyticsOverview implements OnInit {
   distribution = signal<AnalyticsDistribution | null>(null);
   distributionLoading = signal(true);
   distributionError = signal<string | null>(null);
+
+  selectedTrendRange = signal<AnalyticsTrendRange>('7d');
+  trends = signal<AnalyticsTrendItem[]>([]);
+  trendsLoading = signal(true);
+  trendsError = signal<string | null>(null);
+  hasTrendActivity = computed(() =>
+    this.trends().some((item) => item.count > 0),
+  );
+  readonly trendRangeOptions = TREND_RANGE_OPTIONS;
 
   hasCategoryData = computed(() =>
     (this.distribution()?.categoryDistribution ?? []).some((i) => i.count > 0),
@@ -90,8 +104,14 @@ export class AnalyticsOverview implements OnInit {
   priorityChartOptions: ChartOptions<'doughnut'> =
     createPriorityDoughnutOptions();
 
+  trendsChartData: ChartConfiguration<'line'>['data'] = createTrendsLineData();
+  trendsChartOptions: ChartOptions<'line'> = createTrendsLineOptions(() =>
+    this.trends().map((item) => item.date),
+  );
+
   private readonly loadTrigger$ = new Subject<void>();
   private readonly distributionTrigger$ = new Subject<void>();
+  private readonly trendsTrigger$ = new Subject<AnalyticsTrendRange>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly analyticsService = inject(AnalyticsService);
 
@@ -156,8 +176,40 @@ export class AnalyticsOverview implements OnInit {
         this.distributionLoading.set(false);
       });
 
+    this.trendsTrigger$
+      .pipe(
+        tap(() => {
+          this.trendsLoading.set(true);
+          this.trendsError.set(null);
+        }),
+        switchMap((range) =>
+          this.analyticsService.getTrends(range).pipe(
+            catchError(() => {
+              this.trendsError.set(
+                'Unable to load page creation trends. Please try again.',
+              );
+              this.trendsLoading.set(false);
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((response) => {
+        if (!response) {
+          return;
+        }
+        this.trends.set(response.data);
+        this.trendsChartData = createTrendsLineData(
+          response.data,
+          this.selectedTrendRange(),
+        );
+        this.trendsLoading.set(false);
+      });
+
     this.loadOverview();
     this.loadDistribution();
+    this.loadTrends();
   }
 
   loadOverview(): void {
@@ -166,5 +218,17 @@ export class AnalyticsOverview implements OnInit {
 
   loadDistribution(): void {
     this.distributionTrigger$.next();
+  }
+
+  onTrendRangeChange(range: AnalyticsTrendRange): void {
+    if (range === this.selectedTrendRange() && !this.trendsError()) {
+      return;
+    }
+    this.selectedTrendRange.set(range);
+    this.trendsTrigger$.next(range);
+  }
+
+  loadTrends(): void {
+    this.trendsTrigger$.next(this.selectedTrendRange());
   }
 }

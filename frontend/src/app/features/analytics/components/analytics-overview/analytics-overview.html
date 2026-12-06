@@ -163,5 +163,45 @@
             }
         </article>
     </section>
+
+    <article class="chart-card trends-card" aria-label="Page creation trends">
+        <div class="card-header trends-header">
+            <div>
+                <h2>Page Creation Trends</h2>
+                <p>Track how many pages were created over time.</p>
+            </div>
+
+            <div class="range-group" role="group" aria-label="Select trend time range">
+                @for (option of trendRangeOptions; track option.value) {
+                <button type="button" class="range-btn" [class.active]="selectedTrendRange() === option.value"
+                    [attr.aria-pressed]="selectedTrendRange() === option.value"
+                    (click)="onTrendRangeChange(option.value)">
+                    {{ option.label }}
+                </button>
+                }
+            </div>
+        </div>
+
+        <div class="chart-body trends-body">
+            @if (trendsLoading()) {
+            <div class="chart-state" role="status">
+                <div class="loader small-loader" aria-hidden="true"></div>
+                <span>Loading page creation trends...</span>
+            </div>
+            } @else if (trendsError()) {
+            <div class="chart-state" role="alert">
+                <span>{{ trendsError() }}</span>
+                <button type="button" class="inline-retry" (click)="loadTrends()">Retry</button>
+            </div>
+            } @else if (!hasTrendActivity()) {
+            <div class="chart-state">
+                <span>No page creation activity available for this period.</span>
+            </div>
+            } @else {
+            <canvas baseChart [type]="'line'" [data]="trendsChartData" [options]="trendsChartOptions"
+                aria-label="Line chart showing page creation trends over time"></canvas>
+            }
+        </div>
+    </article>
     }
 </section>

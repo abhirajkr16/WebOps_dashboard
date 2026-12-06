@@ -22,3 +22,10 @@ export interface AnalyticsDistribution {
   categoryDistribution: CategoryDistributionItem[];
   priorityDistribution: PriorityDistributionItem[];
 }
+
+export type AnalyticsTrendRange = '7d' | '15d' | '30d' | '1y';
+
+export interface AnalyticsTrendItem {
+  date: string;
+  count: number;
+}
